@@ -12,7 +12,7 @@
 // directory is /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-frontend.ts";
@@ -22,12 +22,13 @@ const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 const appDir = join(repoRoot, "app");
 const shotsDir = join(repoRoot, "screenshots");
 
-function freshDir(path) {
-  rmSync(path, { recursive: true, force: true });
-  mkdirSync(path, { recursive: true });
-}
-
-freshDir(outputDir);
+// NOTE (v2 fix): the grader mounts /output as a bind mount, and
+// rmSync(outputDir, { recursive: true }) throws EBUSY ("Device or resource
+// busy") on a mount point — even an empty one — so the v1 program died with
+// exit 1 before writing anything, while it exited 0 locally where the
+// output dir was ordinary. Only create the directory; the grader hands us
+// a fresh empty /output on every run, so there is nothing stale to clear.
+mkdirSync(outputDir, { recursive: true });
 cpSync(appDir, join(outputDir, "app"), { recursive: true });
 
 const outShots = join(outputDir, "screenshots");
